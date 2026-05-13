@@ -1222,6 +1222,33 @@ class ImportAlias(CSTNode):
 
 @add_slots
 @dataclass(frozen=True)
+class ImportLazy(CSTNode):
+    """
+    Used by lazy import statements.
+    """
+
+    #: Any space that appears directly after the ``lazy`` keyword.
+    whitespace_after: SimpleWhitespace = SimpleWhitespace.field(" ")
+
+    def _validate(self) -> None:
+        if len(self.whitespace_after.value) < 1:
+            raise CSTValidationError("Must have at least one space after lazy.")
+
+    def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "ImportLazy":
+        return ImportLazy(
+            whitespace_after=visit_required(
+                self, "whitespace_after", self.whitespace_after, visitor
+            )
+        )
+
+    def _codegen_impl(self, state: CodegenState) -> None:
+        with state.record_syntactic_position(self):
+            state.add_token("lazy")
+        self.whitespace_after._codegen(state)
+
+
+@add_slots
+@dataclass(frozen=True)
 class Import(BaseSmallStatement):
     """
     An ``import`` statement.
@@ -1238,6 +1265,9 @@ class Import(BaseSmallStatement):
     #: the first import alias.
     whitespace_after_import: SimpleWhitespace = SimpleWhitespace.field(" ")
 
+    #: Optional ``lazy`` keyword appearing before the ``import`` keyword.
+    lazy: Optional[ImportLazy] = None
+
     def _validate(self) -> None:
         if len(self.names) == 0:
             raise CSTValidationError(
@@ -1252,6 +1282,7 @@ class Import(BaseSmallStatement):
 
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "Import":
         return Import(
+            lazy=visit_optional(self, "lazy", self.lazy, visitor),
             whitespace_after_import=visit_required(
                 self, "whitespace_after_import", self.whitespace_after_import, visitor
             ),
@@ -1263,6 +1294,9 @@ class Import(BaseSmallStatement):
         self, state: CodegenState, default_semicolon: bool = False
     ) -> None:
         with state.record_syntactic_position(self):
+            lazy = self.lazy
+            if lazy is not None:
+                lazy._codegen(state)
             state.add_token("import")
             self.whitespace_after_import._codegen(state)
             lastname = len(self.names) - 1
@@ -1317,6 +1351,9 @@ class ImportFrom(BaseSmallStatement):
     #: before the first import name or optional left paren.
     whitespace_after_import: SimpleWhitespace = SimpleWhitespace.field(" ")
 
+    #: Optional ``lazy`` keyword appearing before the ``from`` keyword.
+    lazy: Optional[ImportLazy] = None
+
     def _validate_module(self) -> None:
         if self.module is None and len(self.relative) == 0:
             raise CSTValidationError(
@@ -1365,6 +1402,7 @@ class ImportFrom(BaseSmallStatement):
     def _visit_and_replace_children(self, visitor: CSTVisitorT) -> "ImportFrom":
         names = self.names
         return ImportFrom(
+            lazy=visit_optional(self, "lazy", self.lazy, visitor),
             whitespace_after_from=visit_required(
                 self, "whitespace_after_from", self.whitespace_after_from, visitor
             ),
@@ -1393,6 +1431,9 @@ class ImportFrom(BaseSmallStatement):
         end_node = names[-1] if isinstance(names, Sequence) else names
         end_node = end_node if self.rpar is None else self.rpar
         with state.record_syntactic_position(self, end_node=end_node):
+            lazy = self.lazy
+            if lazy is not None:
+                lazy._codegen(state)
             state.add_token("from")
             self.whitespace_after_from._codegen(state)
             for dot in self.relative:

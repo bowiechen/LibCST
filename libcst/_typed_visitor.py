@@ -162,6 +162,7 @@ if TYPE_CHECKING:
         Import,
         ImportAlias,
         ImportFrom,
+        ImportLazy,
         IndentedBlock,
         Match,
         MatchAs,
@@ -2663,6 +2664,14 @@ class CSTTypedBaseFunctions:
         pass
 
     @mark_no_op
+    def visit_Import_lazy(self, node: "Import") -> None:
+        pass
+
+    @mark_no_op
+    def leave_Import_lazy(self, node: "Import") -> None:
+        pass
+
+    @mark_no_op
     def visit_Import_semicolon(self, node: "Import") -> None:
         pass
 
@@ -2707,6 +2716,18 @@ class CSTTypedBaseFunctions:
         pass
 
     @mark_no_op
+    def visit_ImportLazy(self, node: "ImportLazy") -> Optional[bool]:
+        pass
+
+    @mark_no_op
+    def visit_ImportLazy_whitespace_after(self, node: "ImportLazy") -> None:
+        pass
+
+    @mark_no_op
+    def leave_ImportLazy_whitespace_after(self, node: "ImportLazy") -> None:
+        pass
+
+    @mark_no_op
     def visit_ImportFrom(self, node: "ImportFrom") -> Optional[bool]:
         pass
 
@@ -2724,6 +2745,14 @@ class CSTTypedBaseFunctions:
 
     @mark_no_op
     def leave_ImportFrom_names(self, node: "ImportFrom") -> None:
+        pass
+
+    @mark_no_op
+    def visit_ImportFrom_lazy(self, node: "ImportFrom") -> None:
+        pass
+
+    @mark_no_op
+    def leave_ImportFrom_lazy(self, node: "ImportFrom") -> None:
         pass
 
     @mark_no_op
@@ -6194,6 +6223,10 @@ class CSTTypedVisitorFunctions(CSTTypedBaseFunctions):
         pass
 
     @mark_no_op
+    def leave_ImportLazy(self, original_node: "ImportLazy") -> None:
+        pass
+
+    @mark_no_op
     def leave_ImportStar(self, original_node: "ImportStar") -> None:
         pass
 
@@ -7050,6 +7083,12 @@ class CSTTypedTransformerFunctions(CSTTypedBaseFunctions):
     ) -> Union[
         "BaseSmallStatement", FlattenSentinel["BaseSmallStatement"], RemovalSentinel
     ]:
+        return updated_node
+
+    @mark_no_op
+    def leave_ImportLazy(
+        self, original_node: "ImportLazy", updated_node: "ImportLazy"
+    ) -> "ImportLazy":
         return updated_node
 
     @mark_no_op

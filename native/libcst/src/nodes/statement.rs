@@ -511,8 +511,32 @@ pub enum AssignTargetExpression<'a> {
 }
 
 #[cst_node]
+pub struct ImportLazy<'a> {
+    pub whitespace_after: SimpleWhitespace<'a>,
+
+    pub(crate) lazy_tok: TokenRef<'a>,
+}
+
+impl<'a> Codegen<'a> for ImportLazy<'a> {
+    fn codegen(&self, state: &mut CodegenState<'a>) {
+        state.add_token("lazy");
+        self.whitespace_after.codegen(state);
+    }
+}
+
+impl<'r, 'a> Inflate<'a> for DeflatedImportLazy<'r, 'a> {
+    type Inflated = ImportLazy<'a>;
+    fn inflate(self, config: &Config<'a>) -> Result<Self::Inflated> {
+        let whitespace_after =
+            parse_simple_whitespace(config, &mut (*self.lazy_tok).whitespace_after.borrow_mut())?;
+        Ok(Self::Inflated { whitespace_after })
+    }
+}
+
+#[cst_node]
 pub struct Import<'a> {
     pub names: Vec<ImportAlias<'a>>,
+    pub lazy: Option<ImportLazy<'a>>,
     pub semicolon: Option<Semicolon<'a>>,
     pub whitespace_after_import: SimpleWhitespace<'a>,
 
@@ -521,6 +545,9 @@ pub struct Import<'a> {
 
 impl<'a> Codegen<'a> for Import<'a> {
     fn codegen(&self, state: &mut CodegenState<'a>) {
+        if let Some(lazy) = &self.lazy {
+            lazy.codegen(state);
+        }
         state.add_token("import");
         self.whitespace_after_import.codegen(state);
         for (i, name) in self.names.iter().enumerate() {
@@ -542,10 +569,12 @@ impl<'r, 'a> Inflate<'a> for DeflatedImport<'r, 'a> {
             config,
             &mut (*self.import_tok).whitespace_after.borrow_mut(),
         )?;
+        let lazy = self.lazy.inflate(config)?;
         let names = self.names.inflate(config)?;
         let semicolon = self.semicolon.inflate(config)?;
         Ok(Self::Inflated {
             names,
+            lazy,
             semicolon,
             whitespace_after_import,
         })
@@ -563,6 +592,7 @@ pub struct ImportFrom<'a> {
     #[cfg_attr(feature = "py", no_py_default)]
     pub module: Option<NameOrAttribute<'a>>,
     pub names: ImportNames<'a>,
+    pub lazy: Option<ImportLazy<'a>>,
     pub relative: Vec<Dot<'a>>,
     pub lpar: Option<LeftParen<'a>>,
     pub rpar: Option<RightParen<'a>>,
@@ -577,6 +607,9 @@ pub struct ImportFrom<'a> {
 
 impl<'a> Codegen<'a> for ImportFrom<'a> {
     fn codegen(&self, state: &mut CodegenState<'a>) {
+        if let Some(lazy) = &self.lazy {
+            lazy.codegen(state);
+        }
         state.add_token("from");
         self.whitespace_after_from.codegen(state);
         for dot in &self.relative {
@@ -607,6 +640,8 @@ impl<'r, 'a> Inflate<'a> for DeflatedImportFrom<'r, 'a> {
     fn inflate(self, config: &Config<'a>) -> Result<Self::Inflated> {
         let whitespace_after_from =
             parse_simple_whitespace(config, &mut (*self.from_tok).whitespace_after.borrow_mut())?;
+
+        let lazy = self.lazy.inflate(config)?;
 
         let module = self.module.inflate(config)?;
 
@@ -644,6 +679,7 @@ impl<'r, 'a> Inflate<'a> for DeflatedImportFrom<'r, 'a> {
         Ok(Self::Inflated {
             module,
             names,
+            lazy,
             relative,
             lpar,
             rpar,

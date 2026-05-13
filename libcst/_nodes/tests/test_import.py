@@ -23,6 +23,13 @@ class ImportCreateTest(CSTNodeTest):
             },
             {
                 "node": cst.Import(
+                    names=(cst.ImportAlias(cst.Name("foo")),),
+                    lazy=cst.ImportLazy(),
+                ),
+                "code": "lazy import foo",
+            },
+            {
+                "node": cst.Import(
                     names=(
                         cst.ImportAlias(
                             cst.Attribute(cst.Name("foo"), cst.Name("bar"))
@@ -142,6 +149,17 @@ class ImportCreateTest(CSTNodeTest):
                 "code": "import  foo . bar  as  baz ,  unittest  as  ut",
                 "expected_position": CodeRange((1, 0), (1, 46)),
             },
+            {
+                "node": cst.Import(
+                    names=(cst.ImportAlias(cst.Name("foo")),),
+                    lazy=cst.ImportLazy(
+                        whitespace_after=cst.SimpleWhitespace("  "),
+                    ),
+                    whitespace_after_import=cst.SimpleWhitespace("  "),
+                ),
+                "code": "lazy  import  foo",
+                "expected_position": CodeRange((1, 0), (1, 17)),
+            },
         )
     )
     def test_valid(self, **kwargs: Any) -> None:
@@ -221,6 +239,13 @@ class ImportCreateTest(CSTNodeTest):
                 ),
                 "expected_re": "imported name must be a valid qualified name.",
             },
+            {
+                "get_node": lambda: cst.Import(
+                    names=(cst.ImportAlias(cst.Name("foo")),),
+                    lazy=cst.ImportLazy(whitespace_after=cst.SimpleWhitespace("")),
+                ),
+                "expected_re": "at least one space after lazy",
+            },
         )
     )
     def test_invalid(self, **kwargs: Any) -> None:
@@ -234,6 +259,13 @@ class ImportParseTest(CSTNodeTest):
             {
                 "node": cst.Import(names=(cst.ImportAlias(cst.Name("foo")),)),
                 "code": "import foo",
+            },
+            {
+                "node": cst.Import(
+                    names=(cst.ImportAlias(cst.Name("foo")),),
+                    lazy=cst.ImportLazy(),
+                ),
+                "code": "lazy import foo",
             },
             {
                 "node": cst.Import(
@@ -380,6 +412,14 @@ class ImportFromCreateTest(CSTNodeTest):
                 ),
                 "code": "from foo import bar",
             },
+            {
+                "node": cst.ImportFrom(
+                    module=cst.Name("foo"),
+                    names=(cst.ImportAlias(cst.Name("bar")),),
+                    lazy=cst.ImportLazy(),
+                ),
+                "code": "lazy from foo import bar",
+            },
             # From import statement with alias
             {
                 "node": cst.ImportFrom(
@@ -507,6 +547,18 @@ class ImportFromCreateTest(CSTNodeTest):
                 "code": "from   .  . foo  import  ( bar  as  baz ,  unittest  as  ut )",
                 "expected_position": CodeRange((1, 0), (1, 61)),
             },
+            {
+                "node": cst.ImportFrom(
+                    relative=(cst.Dot(),),
+                    module=cst.Name("foo"),
+                    names=cst.ImportStar(),
+                    lazy=cst.ImportLazy(
+                        whitespace_after=cst.SimpleWhitespace("  "),
+                    ),
+                ),
+                "code": "lazy  from .foo import *",
+                "expected_position": CodeRange((1, 0), (1, 24)),
+            },
         )
     )
     def test_valid(self, **kwargs: Any) -> None:
@@ -612,6 +664,14 @@ class ImportFromParseTest(CSTNodeTest):
                     module=cst.Name("foo"), names=(cst.ImportAlias(cst.Name("bar")),)
                 ),
                 "code": "from foo import bar",
+            },
+            {
+                "node": cst.ImportFrom(
+                    module=cst.Name("foo"),
+                    names=(cst.ImportAlias(cst.Name("bar")),),
+                    lazy=cst.ImportLazy(),
+                ),
+                "code": "lazy from foo import bar",
             },
             # From import statement with alias
             {
