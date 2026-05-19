@@ -137,8 +137,8 @@ parser! {
             / e:star_expressions() { SmallStatement::Expr(Expr { value: e, semicolon: None }) }
             / &lit("return") s:return_stmt() { SmallStatement::Return(s) }
             // this is expanded from the original grammar's import_stmt rule
-            / &lit("import") i:import_name() { SmallStatement::Import(i) }
-            / &lit("from") i:import_from() { SmallStatement::ImportFrom(i) }
+            / &(lit("import") / lit("lazy")) i:import_name() { SmallStatement::Import(i) }
+            / &(lit("from") / lit("lazy")) i:import_from() { SmallStatement::ImportFrom(i) }
             / &lit("raise") r:raise_stmt() { SmallStatement::Raise(r) }
             / lit("pass") { SmallStatement::Pass(Pass { semicolon: None }) }
             / &lit("del") s:del_stmt() { SmallStatement::Del(s) }
@@ -246,18 +246,23 @@ parser! {
         // Import statements
 
         rule import_name() -> Import<'input, 'a>
-            = kw:lit("import") a:dotted_as_names() {
-                make_import(kw, a)
+            = lazy:lazy_import()? kw:lit("import") a:dotted_as_names() {
+                make_import(lazy, kw, a)
             }
 
         rule import_from() -> ImportFrom<'input, 'a>
-            = from:lit("from") dots:dots()? m:dotted_name()
+            = lazy:lazy_import()? from:lit("from") dots:dots()? m:dotted_name()
                 import:lit("import") als:import_from_targets() {
-                    make_import_from(from, dots.unwrap_or_default(), Some(m), import, als)
+                    make_import_from(lazy, from, dots.unwrap_or_default(), Some(m), import, als)
             }
-            / from:lit("from") dots:dots()
+            / lazy:lazy_import()? from:lit("from") dots:dots()
                 import:lit("import") als:import_from_targets() {
-                    make_import_from(from, dots, None, import, als)
+                    make_import_from(lazy, from, dots, None, import, als)
+            }
+
+        rule lazy_import() -> ImportLazy<'input, 'a>
+            = lazy:lit("lazy") {
+                ImportLazy { lazy_tok: lazy }
             }
 
         rule import_from_targets() -> ParenthesizedImportNames<'input, 'a>
@@ -2001,6 +2006,7 @@ type ParenthesizedImportNames<'input, 'a> = (
 );
 
 fn make_import_from<'input, 'a>(
+    lazy: Option<ImportLazy<'input, 'a>>,
     from_tok: TokenRef<'input, 'a>,
     dots: Vec<Dot<'input, 'a>>,
     module: Option<NameOrAttribute<'input, 'a>>,
@@ -2012,6 +2018,7 @@ fn make_import_from<'input, 'a>(
     ImportFrom {
         module,
         names,
+        lazy,
         relative: dots,
         lpar,
         rpar,
@@ -2022,11 +2029,13 @@ fn make_import_from<'input, 'a>(
 }
 
 fn make_import<'input, 'a>(
+    lazy: Option<ImportLazy<'input, 'a>>,
     import_tok: TokenRef<'input, 'a>,
     names: Vec<ImportAlias<'input, 'a>>,
 ) -> Import<'input, 'a> {
     Import {
         names,
+        lazy,
         semicolon: None,
         import_tok,
     }

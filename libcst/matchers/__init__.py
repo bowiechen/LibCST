@@ -6606,6 +6606,27 @@ ImportAliasMatchType = Union[
 ]
 
 
+ImportLazyMatchType = Union[
+    "ImportLazy", MetadataMatchType, MatchIfTrue[cst.ImportLazy]
+]
+
+
+@dataclass(frozen=True, eq=False, unsafe_hash=False)
+class ImportLazy(BaseMatcherNode):
+    whitespace_after: Union[
+        SimpleWhitespaceMatchType,
+        DoNotCareSentinel,
+        OneOf[SimpleWhitespaceMatchType],
+        AllOf[SimpleWhitespaceMatchType],
+    ] = DoNotCare()
+    metadata: Union[
+        MetadataMatchType,
+        DoNotCareSentinel,
+        OneOf[MetadataMatchType],
+        AllOf[MetadataMatchType],
+    ] = DoNotCare()
+
+
 @dataclass(frozen=True, eq=False, unsafe_hash=False)
 class Import(BaseSmallStatement, BaseMatcherNode):
     names: Union[
@@ -6699,6 +6720,26 @@ class Import(BaseSmallStatement, BaseMatcherNode):
         DoNotCareSentinel,
         OneOf[SimpleWhitespaceMatchType],
         AllOf[SimpleWhitespaceMatchType],
+    ] = DoNotCare()
+    lazy: Union[
+        Optional[ImportLazyMatchType],
+        MetadataMatchType,
+        MatchIfTrue[Optional[cst.ImportLazy]],
+        DoNotCareSentinel,
+        OneOf[
+            Union[
+                Optional[ImportLazyMatchType],
+                MetadataMatchType,
+                MatchIfTrue[Optional[cst.ImportLazy]],
+            ]
+        ],
+        AllOf[
+            Union[
+                Optional[ImportLazyMatchType],
+                MetadataMatchType,
+                MatchIfTrue[Optional[cst.ImportLazy]],
+            ]
+        ],
     ] = DoNotCare()
     metadata: Union[
         MetadataMatchType,
@@ -7173,6 +7214,26 @@ class ImportFrom(BaseSmallStatement, BaseMatcherNode):
         DoNotCareSentinel,
         OneOf[SimpleWhitespaceMatchType],
         AllOf[SimpleWhitespaceMatchType],
+    ] = DoNotCare()
+    lazy: Union[
+        Optional[ImportLazyMatchType],
+        MetadataMatchType,
+        MatchIfTrue[Optional[cst.ImportLazy]],
+        DoNotCareSentinel,
+        OneOf[
+            Union[
+                Optional[ImportLazyMatchType],
+                MetadataMatchType,
+                MatchIfTrue[Optional[cst.ImportLazy]],
+            ]
+        ],
+        AllOf[
+            Union[
+                Optional[ImportLazyMatchType],
+                MetadataMatchType,
+                MatchIfTrue[Optional[cst.ImportLazy]],
+            ]
+        ],
     ] = DoNotCare()
     metadata: Union[
         MetadataMatchType,
